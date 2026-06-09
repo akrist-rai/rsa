@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Interactive Cryptography</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#FFFDF9;--text:#1A0500;--muted:#7A3800;
+  --o:#FF6600;--olt:#FF9940;--opale:#FFE8CC;--odk:#CC4400;
+  --onight:#1A0500;
+  --mono:'Cascadia Code','Fira Code','Consolas',monospace;
+  --serif:Georgia,'Times New Roman',serif;
+  --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+}
+html{font-size:17px;scroll-behavior:smooth}
+body{background:var(--onight);color:#fff;font-family:var(--serif);line-height:1.7;overflow-x:hidden;min-height:100vh}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-thumb{background:var(--o);border-radius:2px}
+
+/* Hero */
+.hero{
+  min-height:100vh;display:flex;flex-direction:column;justify-content:center;
+  padding:5rem 3rem 4rem;max-width:1000px;margin:0 auto;
+  position:relative;
+}
+.hero-bg{
+  position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse at 20% 50%,rgba(255,102,0,.08) 0%,transparent 60%),
+             radial-gradient(ellipse at 80% 20%,rgba(255,102,0,.05) 0%,transparent 50%);
+}
+.hero-inner{position:relative;z-index:1}
+.hero-sup{
+  font-family:var(--sans);font-size:.7rem;font-weight:800;letter-spacing:.25em;
+  text-transform:uppercase;color:var(--o);margin-bottom:2rem;display:block;
+}
+.hero h1{
+  font-size:clamp(2.5rem,8vw,6.5rem);line-height:.92;font-weight:900;
+  margin-bottom:1.75rem;letter-spacing:-.02em;color:#fff;
+}
+.hero h1 span{color:var(--o)}
+.hero p{
+  font-size:clamp(1rem,1.8vw,1.25rem);color:rgba(255,232,204,.75);
+  max-width:58ch;line-height:1.75;margin-bottom:3.5rem;font-family:var(--sans);
+}
+
+/* Cards */
+.cards{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));
+  gap:1.5rem;position:relative;z-index:1;
+}
+.card{
+  background:rgba(255,102,0,.06);border:1.5px solid rgba(255,102,0,.2);
+  border-radius:12px;padding:2rem;text-decoration:none;color:inherit;
+  transition:all .3s cubic-bezier(.4,0,.2,1);
+  display:flex;flex-direction:column;
+}
+.card:hover{
+  background:rgba(255,102,0,.12);border-color:rgba(255,102,0,.5);
+  transform:translateY(-4px);
+  box-shadow:0 16px 48px rgba(255,102,0,.15);
+}
+.card-tag{
+  font-family:var(--sans);font-size:.65rem;font-weight:800;letter-spacing:.22em;
+  text-transform:uppercase;color:var(--o);margin-bottom:1.25rem;
+}
+.card-title{
+  font-size:clamp(1.75rem,4vw,2.75rem);font-weight:900;line-height:1;
+  color:#fff;margin-bottom:.5rem;letter-spacing:-.02em;
+}
+.card-title em{font-style:italic;color:var(--o)}
+.card-subtitle{
+  font-size:1rem;font-weight:700;color:var(--olt);
+  margin-bottom:1rem;font-family:var(--sans);
+}
+.card p{
+  font-size:.88rem;color:rgba(255,232,204,.65);line-height:1.75;
+  flex:1;font-family:var(--sans);margin-bottom:1.5rem;
+}
+.card-topics{display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1.5rem}
+.topic{
+  font-size:.68rem;font-family:var(--sans);font-weight:700;
+  background:rgba(255,102,0,.15);color:var(--olt);
+  padding:3px 10px;border-radius:20px;
+}
+.card-cta{
+  display:inline-flex;align-items:center;gap:.5rem;
+  font-size:.82rem;font-weight:700;font-family:var(--sans);
+  color:#fff;
+  background:var(--o);padding:.6rem 1.25rem;border-radius:6px;
+  transition:background .2s;align-self:flex-start;
+}
+.card:hover .card-cta{background:var(--olt)}
+.card-cta::after{content:' →';transition:transform .2s}
+.card:hover .card-cta::after{transform:translateX(3px)}
+
+/* Divider */
+.divider{
+  max-width:1000px;margin:5rem auto 4rem;padding:0 3rem;
+  position:relative;z-index:1;
+}
+.divider hr{border:none;border-top:1px solid rgba(255,102,0,.2)}
+
+/* About */
+.about{
+  max-width:1000px;margin:0 auto;padding:0 3rem 6rem;
+  position:relative;z-index:1;
+}
+.about h2{
+  font-size:clamp(1.5rem,3vw,2rem);font-weight:900;color:#fff;
+  margin-bottom:1.25rem;
+}
+.about-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:1.5rem;margin-top:2rem}
+.about-item{
+  background:rgba(255,102,0,.05);border:1px solid rgba(255,102,0,.15);
+  border-radius:8px;padding:1.25rem;
+}
+.about-item h3{font-size:1rem;font-weight:700;color:var(--o);margin-bottom:.5rem;font-family:var(--sans)}
+.about-item p{font-size:.83rem;color:rgba(255,232,204,.6);font-family:var(--sans);line-height:1.7}
+
+/* Footer */
+footer{
+  border-top:1px solid rgba(255,102,0,.15);
+  padding:2rem 3rem;
+  display:flex;justify-content:space-between;align-items:center;
+  max-width:1000px;margin:0 auto;flex-wrap:wrap;gap:1rem;
+}
+.foot-brand{font-family:var(--mono);color:var(--o);font-weight:900;font-size:1rem;letter-spacing:.1em}
+.foot-note{font-size:.75rem;color:rgba(255,232,204,.35);font-family:var(--sans)}
+
+/* Responsive */
+@media(max-width:640px){
+  .hero{padding:4rem 1.5rem 3rem}
+  .cards{grid-template-columns:1fr}
+  .divider,.about{padding-left:1.5rem;padding-right:1.5rem}
+  footer{padding:2rem 1.5rem}
+}
+
+/* Animated number strip in bg */
+.strip{
+  position:fixed;right:0;top:0;bottom:0;width:200px;z-index:0;
+  pointer-events:none;overflow:hidden;opacity:.04;
+  font-family:var(--mono);font-size:.6rem;color:var(--o);
+  word-break:break-all;line-height:1.4;padding:1rem;
+}
+</style>
+</head>
+<body>
+
+<div class="hero-bg"></div>
+<div class="strip" id="strip"></div>
+
+<div class="hero">
+  <div class="hero-inner">
+    <span class="hero-sup">Interactive Explainers</span>
+    <h1>Modern<br><span>Cryptography</span></h1>
+    <p>
+      Two self-contained visual guides to the algorithms that secure every HTTPS request,
+      SSH connection, and encrypted message. Explore the mathematics interactively —
+      no prerequisites required.
+    </p>
+
+    <div class="cards">
+
+      <a class="card" href="rsa.html">
+        <div class="card-tag">Asymmetric · Public-Key</div>
+        <div class="card-title">RSA</div>
+        <div class="card-subtitle">Rivest–Shamir–Adleman, 1977</div>
+        <p>
+          How two parties can exchange a secret without ever meeting — secured by the
+          computational hardness of factoring the product of two large primes.
+        </p>
+        <div class="card-topics">
+          <span class="topic">Modular arithmetic</span>
+          <span class="topic">Prime numbers</span>
+          <span class="topic">Key generation</span>
+          <span class="topic">Digital signatures</span>
+          <span class="topic">CRT optimization</span>
+        </div>
+        <span class="card-cta">Explore RSA</span>
+      </a>
+
+      <a class="card" href="aes.html">
+        <div class="card-tag">Symmetric · Block Cipher</div>
+        <div class="card-title">AES</div>
+        <div class="card-subtitle">Advanced Encryption Standard, 2001</div>
+        <p>
+          The cipher inside every TLS session, disk encryption, and password manager.
+          A 128-bit block passes through four elegant operations repeated 10–14 times.
+        </p>
+        <div class="card-topics">
+          <span class="topic">SubBytes (S-box)</span>
+          <span class="topic">ShiftRows</span>
+          <span class="topic">MixColumns</span>
+          <span class="topic">Key schedule</span>
+          <span class="topic">GF(2⁸) arithmetic</span>
+        </div>
+        <span class="card-cta">Explore AES</span>
+      </a>
+
+      <a class="card" href="sha256.html">
+        <div class="card-tag">Hash Function · Merkle–Damgård</div>
+        <div class="card-title">SHA-256</div>
+        <div class="card-subtitle">Secure Hash Algorithm 2, 2001</div>
+        <p>
+          The algorithm behind Bitcoin proof-of-work, TLS certificates, and code signing.
+          Any input produces a unique 256-bit fingerprint through 64 rounds of mixing.
+        </p>
+        <div class="card-topics">
+          <span class="topic">Padding</span>
+          <span class="topic">Message schedule</span>
+          <span class="topic">Ch &amp; Maj functions</span>
+          <span class="topic">Avalanche effect</span>
+          <span class="topic">Davies–Meyer</span>
+        </div>
+        <span class="card-cta">Explore SHA-256</span>
+      </a>
+
+      <a class="card" href="sha3.html">
+        <div class="card-tag">Hash Function · Sponge Construction</div>
+        <div class="card-title">SHA-3</div>
+        <div class="card-subtitle">Keccak · NIST FIPS 202, 2015</div>
+        <p>
+          A completely different hash design from SHA-2 — the Keccak sponge absorbs input
+          into a 1600-bit state through five permutation steps, then squeezes out the digest.
+        </p>
+        <div class="card-topics">
+          <span class="topic">Sponge construction</span>
+          <span class="topic">θ ρ π χ ι steps</span>
+          <span class="topic">5×5×64 state</span>
+          <span class="topic">SHAKE XOF</span>
+          <span class="topic">24 rounds</span>
+        </div>
+        <span class="card-cta">Explore SHA-3</span>
+      </a>
+
+    </div>
+  </div>
+</div>
+
+<div class="divider"><hr></div>
+
+<div class="about">
+  <h2>About these guides</h2>
+  <p style="font-size:.9rem;color:rgba(255,232,204,.6);font-family:var(--sans);max-width:65ch;line-height:1.8">
+    Each article uses scrollytelling — as you read, an animated SVG visualization on the right
+    updates to illustrate the current concept. Interactive calculators let you run the actual
+    mathematics with your own inputs. No external dependencies, no tracking, no server.
+  </p>
+  <div class="about-grid">
+    <div class="about-item">
+      <h3>RSA Implementation</h3>
+      <p>A complete <code>rsa.go</code> from scratch: Miller-Rabin primality test, extended Euclidean algorithm, square-and-multiply, CRT-optimized decryption, and digital signatures.</p>
+    </div>
+    <div class="about-item">
+      <h3>AES Demo</h3>
+      <p>Full AES-128 in the browser using FIPS 197 — key expansion, SubBytes, ShiftRows, MixColumns, AddRoundKey — producing correct NIST test vectors.</p>
+    </div>
+    <div class="about-item">
+      <h3>SHA-256 Implementation</h3>
+      <p>A complete <code>sha256.go</code> from scratch: FIPS 180-4 padding, message schedule, 64-round compression with Ch/Maj/Σ functions, constant derivation from √primes and ∛primes.</p>
+    </div>
+    <div class="about-item">
+      <h3>SHA-3 / Keccak</h3>
+      <p>Full <code>sha3.go</code> implementing all five Keccak steps (θ,ρ,π,χ,ι), the sponge construction, and four FIPS 202 variants: SHA3-256, SHA3-512, SHAKE128, SHAKE256.</p>
+    </div>
+    <div class="about-item">
+      <h3>Orange &amp; White</h3>
+      <p>Every element uses only orange and white. The dark background is deep orange-black (#1A0500). Syntax highlighting, bars, arrows — all orange.</p>
+    </div>
+    <div class="about-item">
+      <h3>No Dependencies</h3>
+      <p>Open any HTML file directly in a browser. No build step, no npm, no CDN. Each Go file runs independently: <code>go run sha256.go</code>, <code>go run sha3.go</code>.</p>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <span class="foot-brand">◈ CRYPTO</span>
+  <span class="foot-note">RSA · AES · SHA-256 · SHA-3 · Orange &amp; White · Vanilla HTML/JS/Go</span>
+</footer>
+
+<script>
+// Fill background strip with hex characters
+const strip=document.getElementById('strip');
+let s='';for(let i=0;i<2000;i++)s+='0123456789ABCDEF'[Math.random()*16|0];
+strip.textContent=s;
+
+// Subtle parallax on bg gradient
+window.addEventListener('mousemove',e=>{
+  const x=e.clientX/window.innerWidth,y=e.clientY/window.innerHeight;
+  document.querySelector('.hero-bg').style.background=
+    `radial-gradient(ellipse at ${20+x*10}% ${30+y*40}%,rgba(255,102,0,.09) 0%,transparent 60%),
+     radial-gradient(ellipse at ${80-x*10}% ${20+y*20}%,rgba(255,102,0,.05) 0%,transparent 50%)`;
+});
+</script>
+</body>
+</html>

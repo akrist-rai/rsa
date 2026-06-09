@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RSA: Public-Key Cryptography</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#FFFDF9;--text:#1A0500;--muted:#7A3800;
+  --o:#FF6600;--olt:#FF9940;--opale:#FFE8CC;--odk:#CC4400;
+  --odeep:#7A2500;--onight:#1A0500;
+  --mono:'Cascadia Code','Fira Code','Consolas',monospace;
+  --serif:Georgia,'Times New Roman',serif;
+  --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+}
+html{scroll-behavior:smooth;font-size:17px}
+body{background:var(--bg);color:var(--text);font-family:var(--serif);line-height:1.75;overflow-x:hidden}
+::-webkit-scrollbar{width:4px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--opale);border-radius:2px}
+
+/* ── Header ── */
+header{
+  position:fixed;top:0;left:0;right:0;z-index:1000;
+  background:rgba(255,253,249,0.96);backdrop-filter:blur(8px);
+  border-bottom:1.5px solid var(--opale);
+  padding:0 2rem;height:52px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.brand{font-family:var(--mono);font-weight:900;font-size:.9rem;color:var(--o);text-decoration:none;letter-spacing:.12em}
+.nav-links{display:flex;gap:1.5rem}
+.nav-links a{font-size:.75rem;font-family:var(--sans);font-weight:600;color:var(--muted);text-decoration:none;transition:color .2s}
+.nav-links a:hover,.nav-links a.cur{color:var(--o)}
+
+/* ── Progress ── */
+#prog{position:fixed;top:52px;left:0;right:0;z-index:999;height:3px;background:var(--opale)}
+#progbar{height:100%;background:var(--o);width:0;transition:width .1s}
+
+/* ── Hero ── */
+.hero{
+  min-height:100vh;display:flex;flex-direction:column;justify-content:flex-end;
+  padding:7rem 3rem 5rem;max-width:900px;margin:0 auto;
+}
+.hero-tag{
+  display:inline-block;font-family:var(--sans);font-size:.68rem;font-weight:800;
+  letter-spacing:.22em;text-transform:uppercase;color:var(--o);
+  background:var(--opale);padding:4px 12px;border-radius:3px;margin-bottom:2rem;
+}
+.hero h1{
+  font-size:clamp(3.5rem,10vw,8rem);line-height:.95;
+  font-weight:900;margin-bottom:1.75rem;color:var(--onight);letter-spacing:-.02em;
+}
+.hero h1 em{font-style:italic;color:var(--o)}
+.hero-sub{font-size:clamp(1rem,2vw,1.3rem);color:var(--muted);max-width:58ch;margin-bottom:2.5rem;line-height:1.7;font-family:var(--sans)}
+.hero-meta{font-size:.78rem;font-family:var(--sans);color:var(--odk);display:flex;gap:2rem;flex-wrap:wrap}
+.hero-meta span::before{content:'· ';color:var(--opale)}
+.hero-meta span:first-child::before{content:''}
+.scroll-cue{margin-top:3.5rem;font-size:.78rem;font-family:var(--sans);letter-spacing:.12em;color:var(--opale);text-transform:uppercase}
+.scroll-cue::after{content:' ↓'}
+
+/* ── Scrolly ── */
+.scrolly{
+  position:relative;display:grid;grid-template-columns:50% 50%;
+  max-width:1280px;margin:0 auto;padding:0 2rem;
+}
+.steps-col{padding-right:3.5rem}
+.step{
+  min-height:90vh;display:flex;flex-direction:column;
+  justify-content:center;padding:5rem 0 3rem;
+}
+.step-tag{
+  font-family:var(--sans);font-size:.68rem;font-weight:800;
+  letter-spacing:.2em;text-transform:uppercase;color:var(--o);margin-bottom:.9rem;
+}
+.step h2{font-size:clamp(1.6rem,3vw,2.25rem);font-weight:900;line-height:1.2;margin-bottom:1.1rem;color:var(--text)}
+.step p{font-size:.95rem;color:var(--muted);line-height:1.85;margin-bottom:.9rem;max-width:54ch;font-family:var(--sans)}
+.step strong{color:var(--odk);font-weight:700}
+.math-line{
+  background:var(--opale);border-left:3px solid var(--o);
+  padding:.65rem 1rem;font-family:var(--mono);font-size:.85rem;
+  margin:1.1rem 0;color:var(--odeep);border-radius:0 4px 4px 0;
+}
+.note{
+  background:var(--bg);border:1px solid var(--opale);border-radius:6px;
+  padding:.75rem 1rem;font-size:.82rem;font-family:var(--sans);color:var(--muted);
+  margin-top:1rem;
+}
+
+/* ── Viz col ── */
+.viz-col{
+  position:sticky;top:52px;align-self:start;
+  height:calc(100vh - 52px);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:1.5rem;
+}
+.viz-wrap{width:100%;max-width:480px}
+#vizSvg{
+  width:100%;height:410px;display:block;
+  transition:opacity .25s ease;
+}
+.dots{display:flex;gap:7px;justify-content:center;margin-top:1rem}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--opale);transition:background .3s,transform .3s}
+.dot.on{background:var(--o);transform:scale(1.25)}
+
+/* ── Demo section ── */
+.demo{background:var(--onight);padding:5rem 2rem}
+.demo-inner{max-width:860px;margin:0 auto}
+.demo h2{color:var(--o);font-size:clamp(1.5rem,3vw,2.1rem);margin-bottom:.6rem}
+.demo p{color:var(--opale);font-size:.88rem;font-family:var(--sans);margin-bottom:1.75rem;line-height:1.7}
+.demo-row{display:flex;gap:1rem;flex-wrap:wrap;margin-bottom:1.25rem}
+.fld{display:flex;flex-direction:column;gap:.35rem}
+.fld label{font-size:.68rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--olt);font-family:var(--sans)}
+.fld input,.fld select{
+  background:rgba(255,102,0,.12);color:#fff;
+  border:1.5px solid rgba(255,102,0,.25);
+  padding:.45rem .7rem;font-family:var(--mono);font-size:.9rem;
+  border-radius:4px;outline:none;transition:border-color .2s;
+}
+.fld input:focus,.fld select:focus{border-color:var(--o)}
+.dbtn{
+  background:var(--o);color:#fff;border:none;cursor:pointer;
+  padding:.6rem 1.35rem;font-weight:700;font-size:.82rem;
+  font-family:var(--sans);border-radius:4px;transition:background .2s;margin-right:.5rem;
+}
+.dbtn:hover{background:var(--olt)}
+.dbtn.sec{background:rgba(255,102,0,.18)}
+.dbtn.sec:hover{background:rgba(255,102,0,.3)}
+.dout{
+  background:rgba(0,0,0,.35);border:1px solid rgba(255,102,0,.15);
+  border-radius:4px;padding:1.1rem;margin-top:1.1rem;
+  font-family:var(--mono);font-size:.78rem;color:var(--opale);
+  min-height:90px;white-space:pre-wrap;line-height:1.9;
+}
+
+/* ── Footer ── */
+footer{background:var(--onight);padding:2.5rem 2rem;border-top:1px solid rgba(255,102,0,.12)}
+.foot-inner{max-width:860px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:1rem}
+.foot-brand{font-family:var(--mono);color:var(--o);font-weight:900;font-size:1.05rem}
+.foot-links{display:flex;gap:1.5rem}
+.foot-links a{color:var(--opale);font-size:.78rem;font-family:var(--sans);text-decoration:none}
+.foot-links a:hover{color:var(--o)}
+
+/* ── Responsive ── */
+@media(max-width:820px){
+  .scrolly{grid-template-columns:1fr}
+  .viz-col{position:relative;top:0;height:auto;min-height:320px}
+  .steps-col{padding-right:0}
+  #vizSvg{height:300px}
+  .hero{padding:6rem 1.5rem 4rem}
+}
+text{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif}
+</style>
+</head>
+<body>
+
+<header>
+  <a class="brand" href="index.html">◈ CRYPTO</a>
+  <nav class="nav-links">
+    <a href="index.html">Home</a>
+    <a href="rsa.html" class="cur">RSA</a>
+    <a href="aes.html">AES</a>
+  </nav>
+</header>
+<div id="prog"><div id="progbar"></div></div>
+
+<!-- Hero -->
+<section class="hero">
+  <span class="hero-tag">Asymmetric Cryptography</span>
+  <h1>RSA:<br><em>Public-Key</em><br>Cryptography</h1>
+  <p class="hero-sub">
+    The algorithm securing HTTPS, SSH, and PGP since 1977.
+    Its security rests on one elegant asymmetry — multiplying two primes is trivial,
+    but factoring their product is computationally infeasible.
+  </p>
+  <div class="hero-meta">
+    <span>9 concepts</span>
+    <span>Interactive demo</span>
+    <span>Live code</span>
+  </div>
+  <p class="scroll-cue">Scroll to explore</p>
+</section>
+
+<!-- Scrollytelling -->
+<div class="scrolly">
+
+  <!-- Sticky viz (right) -->
+  <div class="viz-col">
+    <div class="viz-wrap">
+      <svg id="vizSvg" viewBox="0 0 480 410" preserveAspectRatio="xMidYMid meet"></svg>
+      <div class="dots" id="dots"></div>
+    </div>
+  </div>
+
+  <!-- Steps (left) -->
+  <div class="steps-col">
+
+    <div class="step" data-step="0">
+      <div class="step-tag">01 — The Problem</div>
+      <h2>The Key Distribution Dilemma</h2>
+      <p>For centuries, secure communication required two parties to first share a secret key in person — via courier, dead drop, or diplomatic bag. This is the <strong>key distribution problem</strong>.</p>
+      <p>If Alice wants to send Bob an encrypted message, and a spy Eve watches every byte on the wire, how do they agree on an encryption key without Eve learning it?</p>
+      <p>For hundreds of years this was considered an impossible problem. The breakthrough came from mathematics — specifically, from the existence of <strong>trapdoor functions</strong>.</p>
+    </div>
+
+    <div class="step" data-step="1">
+      <div class="step-tag">02 — The Insight</div>
+      <h2>Trapdoor Functions</h2>
+      <p>A <strong>trapdoor function</strong> is easy to compute in one direction but practically impossible to reverse — <em>unless</em> you know a secret piece of information (the trapdoor).</p>
+      <p>Think of mixing paint: combining two colors is instant, but separating them back is infeasible. RSA uses modular exponentiation as its one-way function: computing m^e mod n is fast, but inverting it without knowing d is not.</p>
+      <div class="math-line">f(m) = m^e mod n &nbsp;&nbsp;&nbsp;→ fast (O(log e) ops)<br>f⁻¹(c) = ?      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;→ infeasible without d</div>
+    </div>
+
+    <div class="step" data-step="2">
+      <div class="step-tag">03 — The Math</div>
+      <h2>Modular Arithmetic</h2>
+      <p>RSA is built on <strong>clock arithmetic</strong>. On a 12-hour clock, the hand never goes past 12 — it wraps around. Modular arithmetic works the same way.</p>
+      <p>We write <strong>a ≡ b (mod n)</strong> when a and b leave the same remainder after dividing by n. The number n is the modulus — the size of the clock.</p>
+      <div class="math-line">17 mod 5 = 2 &nbsp; (17 = 3×5 + 2)</div>
+      <p>This wrapping creates the one-way property: you can compute m^e mod n quickly, but working backwards requires knowing the structure of n — its prime factors.</p>
+    </div>
+
+    <div class="step" data-step="3">
+      <div class="step-tag">04 — Building Blocks</div>
+      <h2>Prime Numbers</h2>
+      <p>A <strong>prime</strong> is divisible only by 1 and itself. Primes are the atoms of multiplication — every integer has a unique prime factorization (Fundamental Theorem of Arithmetic).</p>
+      <p>RSA chooses two large distinct primes p and q. Their product n = p·q is the RSA modulus. <strong>Multiplying p·q takes microseconds. Factoring n back into p and q — for large enough n — takes longer than the age of the universe.</strong></p>
+      <div class="note">Modern RSA uses primes ≈1024 bits each (≈309 decimal digits). The diagram shows primes up to 50.</div>
+    </div>
+
+    <div class="step" data-step="4">
+      <div class="step-tag">05 — Key Generation</div>
+      <h2>Computing the Key Pair</h2>
+      <p>From p and q, key generation follows a precise recipe. The example uses the classic textbook values p=61, q=53:</p>
+      <div class="math-line">n = p × q = 61 × 53 = 3233</div>
+      <div class="math-line">λ(n) = lcm(p−1, q−1) = lcm(60,52) = 780</div>
+      <div class="math-line">e = 17 &nbsp; (gcd(17, 780) = 1 ✓)</div>
+      <div class="math-line">d = e⁻¹ mod λ(n) = 413</div>
+      <p>The relationship <strong>e·d ≡ 1 (mod λ(n))</strong> is the mathematical key: it makes encryption and decryption perfect inverses of each other.</p>
+    </div>
+
+    <div class="step" data-step="5">
+      <div class="step-tag">06 — The Keys</div>
+      <h2>Public Key &amp; Private Key</h2>
+      <p>The <strong>public key (n, e)</strong> is published to the world. Anyone who wants to send you a secret message uses these two numbers to encrypt it.</p>
+      <p>The <strong>private key (n, d)</strong> is kept absolutely secret. Security depends entirely on d remaining unknown — and on the factorization of n being infeasible.</p>
+      <p>After key generation, the primes p, q and the totient λ(n) must be destroyed. With just n public, recovering d requires factoring n — the hard problem.</p>
+    </div>
+
+    <div class="step" data-step="6">
+      <div class="step-tag">07 — Encryption</div>
+      <h2>c = m<sup>e</sup> mod n</h2>
+      <p>To send you a secret message, Bob converts it to a number m with 0 ≤ m &lt; n, then computes using your <em>public</em> key:</p>
+      <div class="math-line">c = m^e mod n</div>
+      <p>This is fast — the square-and-multiply algorithm needs only O(log e) multiplications. For e = 65537 (the standard choice), that's just 17 squarings.</p>
+      <div class="math-line">Example: 65^17 mod 3233 = 2790</div>
+      <p>The ciphertext 2790 looks like random noise to anyone who doesn't know d. The one-way function protects the message.</p>
+    </div>
+
+    <div class="step" data-step="7">
+      <div class="step-tag">08 — Decryption</div>
+      <h2>m = c<sup>d</sup> mod n</h2>
+      <p>Only you, with your private key (n, d), can decrypt by computing:</p>
+      <div class="math-line">m = c^d mod n</div>
+      <p>This works because e·d ≡ 1 (mod λ(n)), so e·d = kλ(n)+1. By Euler's theorem, m^λ(n) ≡ 1 (mod n), therefore:</p>
+      <div class="math-line">(m^e)^d = m^(kλ+1) = m·(m^λ)^k ≡ m (mod n)</div>
+      <div class="math-line">Example: 2790^413 mod 3233 = 65 ✓</div>
+      <p>Decryption is mathematically guaranteed to recover m. The private key is the trapdoor that makes the inversion possible.</p>
+    </div>
+
+    <div class="step" data-step="8">
+      <div class="step-tag">09 — Security</div>
+      <h2>Why It's Hard to Break</h2>
+      <p>Breaking RSA requires computing d from public (n, e). This needs λ(n), which needs p and q — which means <strong>factoring n</strong>. No polynomial-time classical algorithm for integer factorization is known.</p>
+      <p>The best known algorithm (General Number Field Sieve) has sub-exponential complexity. The security gap between key sizes is enormous:</p>
+      <div class="math-line">2048-bit RSA: ~10²⁵ CPU-years to factor</div>
+      <div class="note">⚠ Shor's quantum algorithm factors in polynomial time. NIST post-quantum standards (ML-KEM, ML-DSA) are the migration path for quantum-resilient systems.</div>
+    </div>
+
+  </div><!-- steps-col -->
+</div><!-- scrolly -->
+
+<!-- Demo -->
+<section class="demo">
+  <div class="demo-inner">
+    <h2>Try It Live</h2>
+    <p>Run a complete RSA encrypt → decrypt round-trip in your browser. All math uses native JavaScript BigInt — no server, no dependencies.</p>
+    <div class="demo-row">
+      <div class="fld"><label>p (prime)</label>
+        <select id="dp"><option value="61">61</option><option value="67">67</option>
+          <option value="71">71</option><option value="97">97</option>
+          <option value="101">101</option><option value="127">127</option></select></div>
+      <div class="fld"><label>q (prime)</label>
+        <select id="dq"><option value="53">53</option><option value="59">59</option>
+          <option value="73">73</option><option value="89">89</option>
+          <option value="103">103</option><option value="113">113</option></select></div>
+      <div class="fld"><label>e</label>
+        <select id="de"><option value="17">17</option><option value="5">5</option>
+          <option value="7">7</option><option value="13">13</option></select></div>
+      <div class="fld"><label>message m</label>
+        <input type="number" id="dm" value="65" min="1" style="width:90px"></div>
+    </div>
+    <button class="dbtn" onclick="runDemo()">Run RSA</button>
+    <button class="dbtn sec" onclick="rndDemo()">Random</button>
+    <div class="dout" id="dout">Select parameters and click Run RSA.</div>
+  </div>
+</section>
+
+<footer>
+  <div class="foot-inner">
+    <span class="foot-brand">RSA</span>
+    <div class="foot-links">
+      <a href="index.html">← Home</a>
+      <a href="aes.html">Next: AES →</a>
+      <a href="rsa.go" download>rsa.go</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+'use strict';
+const S=SVGElement.prototype; // just use createElementNS
+const NS='http://www.w3.org/2000/svg';
+const svg=document.getElementById('vizSvg');
+let cur=-1;
+
+// build dots
+const dotsEl=document.getElementById('dots');
+for(let i=0;i<9;i++){const d=document.createElement('div');d.className='dot';d.id='d'+i;dotsEl.appendChild(d);}
+
+// progress bar
+window.addEventListener('scroll',()=>{
+  const h=document.documentElement.scrollHeight-window.innerHeight;
+  document.getElementById('progbar').style.width=(window.scrollY/h*100)+'%';
+});
+
+// intersection observer
+const io=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting)go(+e.target.dataset.step);});
+},{rootMargin:'-22% 0px -55% 0px'});
+document.querySelectorAll('.step').forEach(s=>io.observe(s));
+setTimeout(()=>go(0),120);
+
+function go(n){
+  if(n===cur)return; cur=n;
+  document.querySelectorAll('.dot').forEach((d,i)=>d.classList.toggle('on',i===n));
+  svg.style.opacity='0';
+  setTimeout(()=>{draw(n);svg.style.opacity='1';},220);
+}
+
+// SVG helpers
+function e(tag,a,txt){
+  const el=document.createElementNS(NS,tag);
+  if(a)Object.entries(a).forEach(([k,v])=>el.setAttribute(k,v));
+  if(txt!=null)el.textContent=txt;
+  return el;
+}
+function tx(x,y,s,a){return e('text',{x,y,'text-anchor':'middle',...a},s);}
+function rect(x,y,w,h,a){return e('rect',{x,y,width:w,height:h,...a});}
+function line(x1,y1,x2,y2,a){return e('line',{x1,y1,x2,y2,...a});}
+function arrow(g,x1,y1,x2,y2,clr){
+  clr=clr||'#FF9940';
+  g.appendChild(line(x1,y1,x2,y2,{stroke:clr,'stroke-width':'1.8'}));
+  const dx=x2-x1,dy=y2-y1,len=Math.sqrt(dx*dx+dy*dy),ux=dx/len,uy=dy/len;
+  g.appendChild(e('polygon',{points:`${x2},${y2} ${x2-ux*10+uy*5},${y2-uy*10-ux*5} ${x2-ux*10-uy*5},${y2-uy*10+ux*5}`,fill:clr}));
+}
+function box(g,x,y,lbl,val,w,h,opts){
+  w=w||120;h=h||56;opts=opts||{};
+  const bg=opts.bg||'#FFF0E5',br=opts.br||'#FF9940',tc=opts.tc||'#1A0500',vc=opts.vc||'#FF6600';
+  g.appendChild(rect(x-w/2,y-h/2,w,h,{rx:'7',fill:bg,stroke:br,'stroke-width':'1.5'}));
+  if(lbl)g.appendChild(tx(x,y-h/4+2,lbl,{'font-size':'10',fill:opts.lc||'#8B3000'}));
+  if(val)g.appendChild(tx(x,y+h/4+4,val,{'font-size':'15','font-weight':'700','font-family':'monospace',fill:vc}));
+}
+
+function draw(n){
+  svg.innerHTML='';
+  const g=e('g');svg.appendChild(g);
+  [d0,d1,d2,d3,d4,d5,d6,d7,d8][n](g);
+}
+
+/* ── Step 0: Key Exchange Problem ── */
+function d0(g){
+  g.appendChild(tx(240,30,'The Key Distribution Problem',{'font-size':'14','font-weight':'700',fill:'#1A0500'}));
+
+  // Alice
+  g.appendChild(e('circle',{cx:75,cy:175,r:36,fill:'#FF9940'}));
+  g.appendChild(tx(75,170,'👩',{'font-size':'22'}));
+  g.appendChild(tx(75,197,'Alice',{'font-size':'12','font-weight':'700',fill:'#fff'}));
+
+  // Bob
+  g.appendChild(e('circle',{cx:405,cy:175,r:36,fill:'#FF9940'}));
+  g.appendChild(tx(405,170,'🧑',{'font-size':'22'}));
+  g.appendChild(tx(405,197,'Bob',{'font-size':'12','font-weight':'700',fill:'#fff'}));
+
+  // message envelope
+  g.appendChild(rect(219,158,42,28,{rx:'4',fill:'#FF6600'}));
+  g.appendChild(tx(240,177,'✉',{'font-size':'17',fill:'#fff'}));
+
+  // channel lines
+  g.appendChild(line(113,175,216,175,{stroke:'#FFD4A8','stroke-width':'2','stroke-dasharray':'6,4'}));
+  g.appendChild(line(264,175,367,175,{stroke:'#FFD4A8','stroke-width':'2','stroke-dasharray':'6,4'}));
+
+  // Eve (threat)
+  g.appendChild(e('polygon',{points:'240,68 213,115 267,115',fill:'#CC4400',opacity:'.92'}));
+  g.appendChild(tx(240,108,'!',{'font-size':'13','font-weight':'900',fill:'#fff'}));
+  g.appendChild(tx(240,140,'Eve',{'font-size':'13','font-weight':'700',fill:'#CC4400'}));
+  g.appendChild(line(240,115,240,155,{stroke:'#CC4400','stroke-width':'1.5','stroke-dasharray':'4,3'}));
+
+  // Problem box
+  g.appendChild(rect(50,255,380,60,{rx:'8',fill:'#FFF0E5',stroke:'#FFD4A8','stroke-width':'1'}));
+  g.appendChild(tx(240,282,'How can Alice share a secret key with Bob',{'font-size':'11',fill:'#1A0500'}));
+  g.appendChild(tx(240,302,'when Eve is watching every message?',{'font-size':'11',fill:'#1A0500'}));
+  g.appendChild(tx(240,340,'— The Key Distribution Problem',{'font-size':'10',fill:'#8B3000','font-style':'italic'}));
+
+  // pre-RSA note
+  g.appendChild(rect(50,355,380,45,{rx:'6',fill:'#FF6600'}));
+  g.appendChild(tx(240,381,'Before 1977: only symmetric ciphers existed',{'font-size':'11',fill:'#fff','font-weight':'600'}));
+}
+
+/* ── Step 1: Trapdoor ── */
+function d1(g){
+  g.appendChild(tx(240,30,'One-Way Trapdoor Functions',{'font-size':'14','font-weight':'700',fill:'#1A0500'}));
+
+  // Forward direction
+  g.appendChild(rect(30,90,120,55,{rx:'7',fill:'#FFF0E5',stroke:'#FF9940','stroke-width':'1.5'}));
+  g.appendChild(tx(90,114,'input m',{'font-size':'10',fill:'#8B3000'}));
+  g.appendChild(tx(90,132,'m = 65',{'font-size':'15','font-weight':'700','font-family':'monospace',fill:'#1A0500'}));
+
+  g.appendChild(rect(180,80,120,75,{rx:'7',fill:'#FF6600'}));
+  g.appendChild(tx(240,110,'m^e mod n',{'font-size':'14','font-weight':'700','font-family':'monospace',fill:'#fff'}));
+  g.appendChild(tx(240,132,'65^17 mod 3233',{'font-size':'10','font-family':'monospace',fill:'#FFE8CC'}));
+  g.appendChild(tx(240,148,'(17 multiplications)',{'font-size':'9.5','font-style':'italic',fill:'#FFD4A8'}));
+
+  g.appendChild(rect(330,90,120,55,{rx:'7',fill:'#FFF0E5',stroke:'#FF9940','stroke-width':'1.5'}));
+  g.appendChild(tx(390,114,'ciphertext',{'font-size':'10',fill:'#8B3000'}));
+  g.appendChild(tx(390,132,'c = 2790',{'font-size':'15','font-weight':'700','font-family':'monospace',fill:'#FF6600'}));
+
+  arrow(g,155,117,177,117);
+  arrow(g,303,117,328,117);
+
+  g.appendChild(tx(240,185,'← FAST (O(log e) steps) →',{'font-size':'10.5',fill:'#8B3000','font-style':'italic'}));
+
+  // Divider
+  g.appendChild(line(50,205,430,205,{stroke:'#FFE8CC','stroke-width':'1.5','stroke-dasharray':'4,3'}));
+
+  // Reverse direction (hard)
+  g.appendChild(rect(30,220,120,55,{rx:'7',fill:'#1A0500',stroke:'#FF6600','stroke-width':'1.5'}));
+  g.appendChild(tx(90,244,'ciphertext',{'font-size':'10',fill:'#CC9960'}));
+  g.appendChild(tx(90,262,'c = 2790',{'font-size':'15','font-weight':'700','font-family':'monospace',fill:'#FF9940'}));
+
+  g.appendChild(rect(180,210,120,75,{rx:'7',fill:'#7A2500',stroke:'#CC4400','stroke-width':'1.5'}));
+  g.appendChild(tx(240,240,'Factor n?',{'font-size':'13','font-weight':'700',fill:'#FF9940'}));
+  g.appendChild(tx(240,258,'n=3233 → p,q?',{'font-size':'10','font-family':'monospace',fill:'#CC9960'}));
+  g.appendChild(tx(240,274,'Computationally',{'font-size':'9.5','font-style':'italic',fill:'#8B4500'}));
+  g.appendChild(tx(240,286,'infeasible (large n)',{'font-size':'9.5','font-style':'italic',fill:'#8B4500'}));
+
+  g.appendChild(rect(330,220,120,55,{rx:'7',fill:'#7A2500',stroke:'#CC4400','stroke-width':'1.5','stroke-dasharray':'5,3'}));
+  g.appendChild(tx(390,244,'plaintext',{'font-size':'10',fill:'#8B4500'}));
+  g.appendChild(tx(390,262,'m = ???',{'font-size':'15','font-weight':'700','font-family':'monospace',fill:'#CC6600'}));
+
+  // dashed arrows back
+  g.appendChild(line(155,247,177,247,{stroke:'#CC4400','stroke-width':'1.5','stroke-dasharray':'4,3'}));
+  g.appendChild(line(303,247,328,247,{stroke:'#CC4400','stroke-width':'1.5','stroke-dasharray':'4,3'}));
+  g.appendChild(tx(390,262,'m = ???',{'font-size':'15','font-weight':'700','font-family':'monospace',fill:'#7A3800'}));
+
+  g.appendChild(tx(240,315,'← HARD without secret key d →',{'font-size':'10.5',fill:'#CC4400','font-style':'italic'}));
+
+  // Trapdoor note
+  g.appendChild(rect(50,340,380,55,{rx:'7',fill:'#FF6600'}));
+  g.appendChild(tx(240,364,'The trapdoor: knowing d makes reversal trivial',{'font-size':'11.5',fill:'#fff','font-weight':'600'}));
+  g.appendChild(tx(240,382,'m = c^d mod n  (only d holder can do this)',{'font-size':'10','font-family':'monospace',fill:'#FFE8CC'}));
+}
+
+/* ── Step 2: Modular Arithmetic ── */
+function d2(g){
+  g.appendChild(tx(240,30,'Modular Arithmetic',{'font-size':'14','font-weight':'700',fill:'#1A0500'}));
+
+  const cx=155,cy=205,r=110;
+  g.appendChild(e('circle',{cx,cy,r,fill:'#FFF8F0',stroke:'#FF9940','stroke-width':'2'}));
+  g.appendChild(e('circle',{cx,cy,r:5,fill:'#FF6600'}));
+
+  // Tick marks + numbers 0-11
+  for(let i=0;i<12;i++){
+    const a=i*2*Math.PI/12-Math.PI/2;
+    const nx=cx+Math.cos(a)*(r-18),ny=cy+Math.sin(a)*(r-18);
+    g.appendChild(e('circle',{cx:nx,cy:ny,r:13,fill:i===0?'#FF6600':'#FFE8CC'}));
+    g.appendChild(tx(nx,ny+5,String(i),{'font-size':'11','font-weight':'700',fill:i===0?'#fff':'#CC4400'}));
+  }
+
+  // Hand pointing to 2 (14 mod 12 = 2)
+  const a2=2*2*Math.PI/12-Math.PI/2;
+  const hx=cx+Math.cos(a2)*(r-35),hy=cy+Math.sin(a2)*(r-35);
+  g.appendChild(e('line',{x1:cx,y1:cy,x2:hx,y2:hy,stroke:'#FF6600','stroke-width':'3.5','stroke-linecap':'round'}));
+  g.appendChild(tx(cx,cy+r+22,'14:00  ≡  2  (mod 12)',{'font-size':'11',fill:'#CC4400','font-style':'italic'}));
+
+  // Examples panel
+  const ex=340,ey=75;
+  g.appendChild(tx(ex,ey,'Mod Examples',{'font-size':'12','font-weight':'700',fill:'#1A0500'}));
+  const rows=[['17 mod 5','= 2'],['23 mod 7','= 2'],['65 mod 12','= 5'],['100 mod 9','= 1']];
+  rows.forEach(([expr,res],i)=>{
+    const ry=ey+35+i*68;
+    g.appendChild(rect(ex-80,ry-18,160,52,{rx:'6',fill:'#FFF0E5',stroke:'#FFD4A8','stroke-width':'1'}));
+    g.appendChild(tx(ex,ry+4,expr,{'font-size':'11.5','font-family':'monospace',fill:'#1A0500'}));
+    g.appendChild(tx(ex,ry+23,res,{'font-size':'14','font-weight':'700',fill:'#FF6600','font-family':'monospace'}));
+  });
+}
+
+/* ── Step 3: Primes ── */
+function d3(g){
+  g.appendChild(tx(240,28,'The Sieve of Eratosthenes',{'font-size':'14','font-weight':'700',fill:'#1A0500'}));
+  g.appendChild(tx(240,50,'Primes ≤ 50 — the building blocks of RSA',{'font-size':'10.5',fill:'#8B3000','font-style':'italic'}));
+
+  const primes=new Set([2,3,5,7,11,13,17,19,23,29,31,37,41,43,47]);
+  const cols=10,cw=42,ch=33,sx=20,sy=70;
+
+  for(let n=2;n<=50;n++){
+    const i=n-2,col=i%cols,row=Math.floor(i/cols);
+    const x=sx+col*cw+cw/2,y=sy+row*ch+ch/2;
+    const ip=primes.has(n);
+    g.appendChild(rect(x-17,y-13,34,26,{rx:'4',fill:ip?'#FF6600':'#FFF0E5',stroke:ip?'#CC4400':'#FFE8CC','stroke-width':'1'}));
+    g.appendChild(tx(x,y+5,String(n),{'font-size':'11','font-weight':ip?'700':'400',fill:ip?'#fff':'#CC9980'}));
+  }
+
+  g.appendChild(tx(240,350,`${primes.size} primes ≤ 50 — infinitely many exist`,{'font-size':'10.5',fill:'#8B3000','font-style':'italic'}));
+
+  // p and q highlight
+  g.appendChild(rect(50,365,380,38,{rx:'6',fill:'#FF6600'}));
+  g.appendChild(tx(240,388,'RSA chooses two of these: p = 61, q = 53',{'font-size':'11.5',fill:'#fff','font-weight':'600','font-family':'monospace'}));
+}
+
+/* ── Step 4: Key Generation Flow ── */
+function d4(g){
+  g.appendChild(tx(240,30,'RSA Key Generation  (p=61, q=53)',{'font-size':'13','font-weight':'700',fill:'#1A0500'}));
+
+  box(g,95,110,'prime p','61',110,52);
+  box(g,240,110,'prime q','53',110,52);
+
+  arrow(g,128,132,175,180);
+  arrow(g,208,132,210,180);
+
+  box(g,200,205,'n = p × q','3233',130,52);
+  arrow(g,200,232,200,280);
+
+  box(g,200,305,'λ(n) = lcm(60,52)','780',145,52);
+  arrow(g,140,330,90,368);
+  arrow(g,265,330,360,368);
+
+  box(g,78,395,'public e','17',105,50);
+  box(g,365,395,'private d','413',110,50,{bg:'#1A0500',br:'#FF6600',tc:'#FF9940',vc:'#FF9940',lc:'#CC9960'});
+
+  g.appendChild(tx(152,165,'×',{'font-size':'18','font-weight':'700',fill:'#FF6600'}));
+  g.appendChild(tx(218,258,'compute λ',{'font-size':'9.5',fill:'#8B3000'}));
+  g.appendChild(tx(135,355,'choose e',{'font-size':'9.5',fill:'#8B3000'}));
+  g.appendChild(tx(318,355,'d=e⁻¹mod λ',{'font-size':'9.5',fill:'#8B3000'}));
+}
+
+/* ── Step 5: Key Pair ── */
+function d5(g){
+  g.appendChild(tx(240,32,'The RSA Key Pair',{'font-size':'14','font-weight':'700',fill:'#1A0500'}));
+
+  // Public key
+  g.appendChild(rect(32,65,200,155,{rx:'9',fill:'#FFF0E5',stroke:'#FF9940','stroke-width':'2'}));
+  g.appendChild(tx(132,92,'🔓  PUBLIC KEY',{'font-size':'12','font-weight':'800',fill:'#FF6600'}));
+  g.appendChild(tx(132,112,'share with everyone',{'font-size':'9.5',fill:'#8B3000','font-style':'italic'}));
+  g.appendChild(line(52,120,212,120,{stroke:'#FFD4A8','stroke-width':'1'}));
+  g.appendChild(tx(132,148,'n = 3233',{'font-size':'15','font-weight':'700','font-family':'monospace',fill:'#1A0500'}));
+  g.appendChild(tx(132,172,'e = 17',{'font-size':'15','font-weight':'700','font-family':'monospace',fill:'#FF6600'}));
+  g.appendChild(tx(132,198,'(n, e)',{'font-size':'11',fill:'#8B3000'}));
+
+  // Private key
+  g.appendChild(rect(248,65,200,155,{rx:'9',fill:'#1A0500',stroke:'#FF6600','stroke-width':'2'}));
+  g.appendChild(tx(348,92,'🔑  PRIVATE KEY',{'font-size':'12','font-weight':'800',fill:'#FF9940'}));
+  g.appendChild(tx(348,112,'keep this secret!',{'font-size':'9.5',fill:'#CC9960','font-style':'italic'}));
+  g.appendChild(line(268,120,428,120,{stroke:'rgba(255,150,60,.3)','stroke-width':'1'}));
+  g.appendChild(tx(348,148,'n = 3233',{'font-size':'15','font-weight':'700','font-family':'monospace',fill:'#FF9940'}));
+  g.appendChild(tx(348,172,'d = 413',{'font-size':'15','font-weight':'700','font-family':'monospace',fill:'#FF6600'}));
+  g.appendChild(tx(348,198,'(n, d)',{'font-size':'11',fill:'#CC9960'}));
+
+  // Discard
+  g.appendChild(rect(32,235,416,62,{rx:'8',fill:'#FFE8CC',stroke:'#FFB380','stroke-width':'1'}));
+  g.appendChild(tx(240,260,'⚠ Destroy after key generation:',{'font-size':'11','font-weight':'700',fill:'#8B3000'}));
+  g.appendChild(tx(240,280,'p = 61 · q = 53 · λ(n) = 780',{'font-size':'11','font-family':'monospace',fill:'#CC6600'}));
+
+  // Relationship
+  g.appendChild(rect(32,312,416,62,{rx:'8',fill:'#FF6600'}));
+  g.appendChild(tx(240,338,'e · d ≡ 1  (mod λ(n))',{'font-size':'15','font-weight':'700','font-family':'monospace',fill:'#fff'}));
+  g.appendChild(tx(240,358,'17 × 413 = 7021 = 9 × 780 + 1 ✓',{'font-size':'10.5','font-family':'monospace',fill:'#FFE8CC'}));
+}
+
+/* ── Step 6: Encryption ── */
+function d6(g){
+  g.appendChild(tx(240,30,'Encryption: c = m^e mod n',{'font-size':'14','font-weight':'700',fill:'#1A0500'}));
+
+  box(g,80,155,'plaintext m','65',110,60);
+  arrow(g,138,155,162,155);
+
+  g.appendChild(rect(165,118,150,74,{rx:'8',fill:'#FF6600'}));
+  g.appendChild(tx(240,143,'Encryption',{'font-size':'10.5',fill:'#FFE8CC'}));
+  g.appendChild(tx(240,163,'m^e mod n',{'font-size':'15','font-weight':'700','font-family':'monospace',fill:'#fff'}));
+  g.appendChild(line(175,170,315,170,{stroke:'rgba(255,255,255,.2)','stroke-width':'1'}));
+  g.appendChild(tx(240,183,'65^17 mod 3233',{'font-size':'10','font-family':'monospace',fill:'#FFD4A8'}));
+
+  arrow(g,318,155,342,155);
+  box(g,390,155,'ciphertext c','2790',110,60,{bg:'#1A0500',br:'#FF6600',vc:'#FF9940',lc:'#CC9960'});
+
+  // Uses public key
+  g.appendChild(rect(50,235,380,52,{rx:'7',fill:'#FFF8F0',stroke:'#FFD4A8','stroke-width':'1'}));
+  g.appendChild(tx(240,256,'Uses public key (n=3233, e=17)',{'font-size':'11','font-weight':'600',fill:'#CC4400'}));
+  g.appendChild(tx(240,274,'Anyone can encrypt — only key holder can decrypt',{'font-size':'10',fill:'#8B3000','font-style':'italic'}));
+
+  // Speed note
+  g.appendChild(rect(50,302,380,42,{rx:'7',fill:'#FFE8CC',stroke:'#FFB380','stroke-width':'1'}));
+  g.appendChild(tx(240,320,'Square-and-multiply: O(log e) operations',{'font-size':'10.5',fill:'#8B3000'}));
+  g.appendChild(tx(240,336,'e = 65537 → only 17 squarings',{'font-size':'10','font-family':'monospace',fill:'#CC4400'}));
+
+  // Big formula
+  g.appendChild(rect(50,358,380,40,{rx:'7',fill:'#FF6600'}));
+  g.appendChild(tx(240,382,'65^17 mod 3233  =  2790',{'font-size':'13','font-weight':'700','font-family':'monospace',fill:'#fff'}));
+}
+
+/* ── Step 7: Decryption ── */
+function d7(g){
+  g.appendChild(tx(240,30,'Decryption: m = c^d mod n',{'font-size':'14','font-weight':'700',fill:'#1A0500'}));
+
+  box(g,80,155,'ciphertext c','2790',110,60,{bg:'#1A0500',br:'#FF6600',vc:'#FF9940',lc:'#CC9960'});
+  arrow(g,138,155,162,155);
+
+  g.appendChild(rect(165,118,150,74,{rx:'8',fill:'#CC4400'}));
+  g.appendChild(tx(240,140,'🔑 Decryption',{'font-size':'10.5',fill:'#FFE8CC'}));
+  g.appendChild(tx(240,160,'c^d mod n',{'font-size':'15','font-weight':'700','font-family':'monospace',fill:'#fff'}));
+  g.appendChild(line(175,167,315,167,{stroke:'rgba(255,255,255,.2)','stroke-width':'1'}));
+  g.appendChild(tx(240,178,'2790^413 mod',{'font-size':'10','font-family':'monospace',fill:'#FFD4A8'}));
+  g.appendChild(tx(240,190,'3233',{'font-size':'10','font-family':'monospace',fill:'#FFD4A8'}));
+
+  arrow(g,318,155,342,155);
+  box(g,390,155,'recovered ✓','65',110,60,{vc:'#FF6600'});
+
+  // Proof
+  g.appendChild(rect(50,238,380,90,{rx:'8',fill:'#FFF8F0',stroke:'#FFD4A8','stroke-width':'1'}));
+  g.appendChild(tx(240,260,'Why decryption works:',{'font-size':'11','font-weight':'700',fill:'#1A0500'}));
+  g.appendChild(tx(240,278,'(m^e)^d = m^(e·d) = m^(kλ+1)',{'font-size':'10','font-family':'monospace',fill:'#CC4400'}));
+  g.appendChild(tx(240,295,'= m · (m^λ)^k ≡ m · 1 = m  (mod n)',{'font-size':'10','font-family':'monospace',fill:'#CC4400'}));
+  g.appendChild(tx(240,312,'by Euler\'s theorem: m^λ(n) ≡ 1 mod n',{'font-size':'10',fill:'#8B3000','font-style':'italic'}));
+
+  g.appendChild(rect(50,342,380,42,{rx:'7',fill:'#FF6600'}));
+  g.appendChild(tx(240,360,'2790^413 mod 3233  =  65  ✓',{'font-size':'13','font-weight':'700','font-family':'monospace',fill:'#fff'}));
+  g.appendChild(tx(240,376,'message perfectly recovered',{'font-size':'10',fill:'#FFE8CC','font-style':'italic'}));
+}
+
+/* ── Step 8: Security ── */
+function d8(g){
+  g.appendChild(tx(240,28,'Factoring Difficulty vs Key Size',{'font-size':'14','font-weight':'700',fill:'#1A0500'}));
+
+  const bars=[
+    {lbl:'512-bit', note:'broken 2003',  pct:7,  time:'~days',             fill:'#CC4400'},
+    {lbl:'768-bit', note:'broken 2009',  pct:16, time:'~years',            fill:'#E05000'},
+    {lbl:'1024-bit',note:'unsafe today', pct:30, time:'millennia',         fill:'#FF6600'},
+    {lbl:'2048-bit',note:'recommended',  pct:68, time:'longer than universe',fill:'#FF8830'},
+    {lbl:'4096-bit',note:'high security',pct:96, time:'astronomically long',fill:'#FFA040'},
+  ];
+  const bx=155,bw=280,bh=36,bg=12,by0=70;
+
+  bars.forEach((b,i)=>{
+    const y=by0+i*(bh+bg);
+    g.appendChild(tx(bx-8,y+14,b.lbl,{'font-size':'11','font-weight':'700',fill:'#1A0500','text-anchor':'end'}));
+    g.appendChild(tx(bx-8,y+27,b.note,{'font-size':'8.5',fill:'#8B3000','text-anchor':'end','font-style':'italic'}));
+    g.appendChild(rect(bx,y,bw,bh,{rx:'4',fill:'#FFF0E5'}));
+    const fw=Math.max(Math.round(bw*b.pct/100),16);
+    g.appendChild(rect(bx,y,fw,bh,{rx:'4',fill:b.fill}));
+    g.appendChild(tx(bx+fw+7,y+21,b.time,{'font-size':'9.5',fill:'#CC4400','text-anchor':'start','font-style':'italic'}));
+  });
+
+  g.appendChild(rect(50,358,380,42,{rx:'7',fill:'#FF6600'}));
+  g.appendChild(tx(240,378,'2048-bit RSA: ~10²⁵ CPU-years to factor',{'font-size':'11.5',fill:'#fff','font-weight':'600'}));
+  g.appendChild(tx(240,394,'the current recommended minimum',{'font-size':'9.5',fill:'#FFE8CC','font-style':'italic'}));
+}
+
+/* ── BigInt RSA demo ── */
+function mp(b,e,m){let r=1n;b%=m;for(;e>0n;e>>=1n){if(e&1n)r=r*b%m;b=b*b%m;}return r;}
+function eg(a,b){if(!b)return[a,1n,0n];const[g,x,y]=eg(b,a%b);return[g,y,x-(a/b)*y];}
+function mi(a,m){a=((a%m)+m)%m;const[g,x]=eg(a,m);return g!==1n?null:((x%m)+m)%m;}
+function gc(a,b){while(b){[a,b]=[b,a%b];}return a<0n?-a:a;}
+function lc(a,b){return a/gc(a,b)*b;}
+
+function runDemo(){
+  const p=document.getElementById('dp').value,q=document.getElementById('dq').value;
+  const ev=document.getElementById('de').value,m=document.getElementById('dm').value;
+  const out=document.getElementById('dout');
+  if(p==q){out.textContent='p and q must be different!';return;}
+  try{
+    const P=BigInt(p),Q=BigInt(q),E=BigInt(ev);
+    const n=P*Q,lam=lc(P-1n,Q-1n),d=mi(E,lam);
+    if(!d)throw new Error('gcd(e,λ)≠1 — try different e');
+    const M=BigInt(m);
+    if(M>=n){out.textContent=`m=${m} ≥ n=${n}. Use smaller m.`;return;}
+    const c=mp(M,E,n),m2=mp(c,d,n);
+    out.textContent=
+      `KEY GENERATION\n  p=${p}, q=${q}, n=${n}\n  λ(n)=${lam}, e=${E}, d=${d}\n\n`+
+      `ENCRYPTION\n  c = ${m}^${E} mod ${n} = ${c}\n\n`+
+      `DECRYPTION\n  m = ${c}^${d} mod ${n} = ${m2}\n\n`+
+      `✓ Round-trip correct: ${M===m2}`;
+  }catch(err){out.textContent='Error: '+err.message;}
+}
+
+function rndDemo(){
+  const ps=[61,67,71,79,83,97,101],qs=[53,59,73,89,103,107,113];
+  const p=ps[Math.random()*ps.length|0];
+  let q=qs[Math.random()*qs.length|0]; if(q==p)q=qs[0];
+  document.getElementById('dp').value=p;
+  document.getElementById('dq').value=q;
+  const n=p*q;
+  document.getElementById('dm').value=(Math.random()*(n-5)|0)+2;
+  runDemo();
+}
+</script>
+</body>
+</html>
